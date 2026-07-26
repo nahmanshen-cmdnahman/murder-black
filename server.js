@@ -37,22 +37,20 @@ io.on('connection', (socket) => {
 
     socket.emit('currentPlayers', { players });
 
-    // בדיקת התחלת משחק מ-3 שחקנים
     const playerKeys = Object.keys(players);
     if (playerKeys.length >= 3 && !gameStarted) {
         startGame();
     }
 
-    // תנועת שחקן - שידור לכולם לסינכרון רציף
+    // תיקון קרטועים: משדרים לכולם חוץ מלשחקן עצמו!
     socket.on('playerMovement', (movementData) => {
         if (players[socket.id]) {
             players[socket.id].x = movementData.x;
             players[socket.id].y = movementData.y;
-            io.emit('playerMoved', players[socket.id]);
+            socket.broadcast.emit('playerMoved', players[socket.id]);
         }
     });
 
-    // ירייה
     socket.on('shoot', (shootData) => {
         if (!gameStarted) return;
 
@@ -62,7 +60,6 @@ io.on('connection', (socket) => {
         let targetId = shootData.targetId;
 
         if (shooter.isBoss) {
-            // הבוס יורה על שחקן רגיל
             if (targetId && players[targetId] && !players[targetId].isBoss) {
                 players[targetId].hp -= shootData.damage;
                 if (players[targetId].hp < 0) players[targetId].hp = 0;
@@ -77,7 +74,6 @@ io.on('connection', (socket) => {
                 });
             }
         } else {
-            // שחקן רגיל יורה על הבוס
             if (bossId && players[bossId]) {
                 players[bossId].hp -= shootData.damage;
                 if (players[bossId].hp < 0) players[bossId].hp = 0;
